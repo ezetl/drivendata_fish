@@ -9,3 +9,11 @@ You can install the environment using [Miniconda](https://conda.io/miniconda.htm
 ```
 conda env create -f environment.yml python=3.5
 ```
+
+
+## Launch Jupyter
+```
+source activate fish
+jupyter notebook --notebook-dir=notebooks --ip <your_LAN_ip> --port 8888
+```
+The `--ip` and `--port` arguments are optional if you are planning to launch this notebook on your local computer and access it from another local computer
