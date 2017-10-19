@@ -226,7 +226,7 @@ def detect_fish(img):
         return None, None
 
 
-def process_video(video_id):
+def process_video(video_id, snapshot_submission):
     result = []
     video_path = str(DATA_TEST / Path(video_id + '.mp4'))
     cap = cv2.VideoCapture(video_path)
@@ -238,15 +238,27 @@ def process_video(video_id):
 
         if not ret:
             break
+        query = snapshot_submission[(snapshot_submission['video_id'] == video_id) & (snapshot_submission['frame'] == frame_count)]
+        if not query.empty:
+            length = query.get_value(query.index[0], 'length')
+            class_index = 0
+            subspecies = None
+            for subsp in classes:
+                classvalue = int(query.get_value(query.index[0], subsp))
+                if classvalue:
+                    subspecies = classes[class_index].replace(' ', '_') 
+                    break
+                class_index += 1
 
-        length, subspecies = detect_fish(frame)
-
-        if length:
-            if frames_empty > 6:
-                total_fish += 1
-            frames_empty = 0
+            total_fish = query.get_value(query.index[0], 'fish_number')
         else:
-            frames_empty += 1
+            length, subspecies = detect_fish(frame)
+            if length:
+                if frames_empty > 6:
+                    total_fish += 1
+                frames_empty = 0
+            else:
+                frames_empty += 1
 
         tmp_res = {
             'frame': frame_count, 
@@ -255,7 +267,8 @@ def process_video(video_id):
             'length': length
         }
         tmp_res.update({key: 0.0 for key in classes})
-        tmp_res[subspecies] = 1.0
+        if subspecies:
+            tmp_res[subspecies] = 1.0
 
         result.append(tmp_res)
         frame_count += 1
@@ -269,15 +282,16 @@ def process_video(video_id):
 
 ## Load submission csv
 submission = pd.read_csv(str(CSV))
+snapshot_submission = pd.read_csv('test_submission.csv') 
 video_ids = submission.video_id.unique().tolist()
 
 # Comment for full processing
-video_ids = video_ids[:5]
+#video_ids = video_ids[:5]
 
 total_results = []
 bar = progressbar.ProgressBar()
 for video_id in bar(video_ids):
-    results = process_video(video_id)
+    results = process_video(video_id, snapshot_submission)
     total_results += results
     df = pd.DataFrame.from_records(total_results)
-    df[column_order].to_csv('test_submission.csv')
+    df[column_order].to_csv('test_submission2.csv')
